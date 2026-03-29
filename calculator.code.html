@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeonCalc • Modern Calculator</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap');
+
+    :root {
+      --bg: #0f0f1a;
+      --card: rgba(20, 20, 40, 0.85);
+      --accent: #00f5ff;
+      --text: #ffffff;
+      --btn: rgba(255,255,255,0.08);
+      --btn-hover: rgba(0,245,255,0.15);
+    }
+
+    [data-theme="light"] {
+      --bg: #f8f9fc;
+      --card: rgba(255,255,255,0.9);
+      --accent: #0066ff;
+      --text: #1a1a2e;
+      --btn: rgba(0,0,0,0.06);
+      --btn-hover: rgba(0,102,255,0.1);
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.4s;
+      background-image: radial-gradient(circle at 50% 20%, rgba(0,245,255,0.08), transparent);
+    }
+
+    .calculator {
+      width: 380px;
+      background: var(--card);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .header {
+      padding: 20px 24px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600; letter-spacing: -1px; }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+    }
+
+    button.theme-btn {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: all 0.3s;
+    }
+
+    button.theme-btn:hover { background: var(--btn-hover); }
+
+    .display {
+      padding: 0 24px 20px;
+      text-align: right;
+      background: rgba(0,0,0,0.3);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .expression {
+      font-size: 18px;
+      opacity: 0.7;
+      min-height: 28px;
+    }
+
+    .result {
+      font-size: 52px;
+      font-weight: 600;
+      letter-spacing: -2px;
+      margin-top: 8px;
+      word-break: break-all;
+    }
+
+    .tabs {
+      display: flex;
+      padding: 0 24px;
+      gap: 8px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      background: var(--btn);
+      border-radius: 12px 12px 0 0;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 4px 15px rgba(0,245,255,0.3);
+    }
+
+    .buttons {
+      padding: 20px 24px 30px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      height: 62px;
+      border: none;
+      border-radius: 16px;
+      font-size: 20px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      background: var(--btn);
+      color: var(--text);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0,245,255,0.25);
+    }
+
+    button.operator, button.func {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.equals {
+      background: var(--accent);
+      color: white;
+      grid-column: span 2;
+    }
+
+    button.clear {
+      color: #ff5f5f;
+    }
+
+    .history {
+      max-height: 180px;
+      overflow-y: auto;
+      padding: 10px 24px;
+      font-size: 14px;
+      opacity: 0.8;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="header">
+      <div class="logo">NeonCalc</div>
+      <div class="controls">
+        <button class="theme-btn" id="themeToggle">☀️</button>
+        <button class="theme-btn" onclick="clearHistory()">🗑️</button>
+      </div>
+    </div>
+
+    <div class="display">
+      <div class="expression" id="expression">0</div>
+      <div class="result" id="result">0</div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchMode(0)">Basic</div>
+      <div class="tab" onclick="switchMode(1)">Scientific</div>
+    </div>
+
+    <div class="buttons" id="buttons">
+      <!-- Buttons populated by JavaScript -->
+    </div>
+
+    <div class="history" id="history"></div>
+  </div>
+
+  <script>
+    let currentInput = '0';
+    let previousInput = '';
+    let operator = '';
+    let shouldResetScreen = false;
+    let isScientific = false;
+    let history = [];
+
+    const expressionEl = document.getElementById('expression');
+    const resultEl = document.getElementById('result');
+    const buttonsContainer = document.getElementById('buttons');
+    const historyEl = document.getElementById('history');
+    const themeToggle = document.getElementById('themeToggle');
+
+    // Basic + Scientific buttons
+    function createButtons() {
+      buttonsContainer.innerHTML = '';
+      const basicBtns = [
+        ['AC', 'C', '%', '÷'],
+        ['7', '8', '9', '×'],
+        ['4', '5', '6', '-'],
+        ['1', '2', '3', '+'],
+        ['0', '.', '=']
+      ];
+
+      if (isScientific) {
+        // Add scientific row
+        const sciRow = document.createElement('div');
+        sciRow.style.gridColumn = 'span 4';
+        sciRow.style.display = 'grid';
+        sciRow.style.gridTemplateColumns = 'repeat(4, 1fr)';
+        sciRow.style.gap = '12px';
+        sciRow.innerHTML = `
+          <button class="func" onclick="calcFunc('sin')">sin</button>
+          <button class="func" onclick="calcFunc('cos')">cos</button>
+          <button class="func" onclick="calcFunc('tan')">tan</button>
+          <button class="func" onclick="calcFunc('log')">log</button>
+          <button class="func" onclick="calcFunc('sqrt')">√</button>
+          <button class="func" onclick="calcFunc('sq')">x²</button>
+          <button class="func" onclick="calcFunc('pi')">π</button>
+          <button class="func" onclick="calcFunc('e')">e</button>
+        `;
+        buttonsContainer.appendChild(sciRow);
+      }
+
+      basicBtns.forEach(row => {
+        row.forEach(btn => {
+          const button = document.createElement('button');
+          button.textContent = btn;
+          button.onclick = () => handleInput(btn);
+          if (['+', '-', '×', '÷', '='].includes(btn)) button.classList.add('operator');
+          if (btn === 'AC' || btn === 'C') button.classList.add('clear');
+          if (btn === '=') {
+            button.classList.add('equals');
+            button.style.gridColumn = 'span 2';
+          }
+          buttonsContainer.appendChild(button);
+        });
+      });
+    }
+
+    function handleInput(value) {
+      if (['+', '-', '×', '÷'].includes(value)) {
+        operator = value;
+        previousInput = currentInput;
+        shouldResetScreen = true;
+        expressionEl.textContent = `${previousInput} ${value}`;
+      } else if (value === '=') {
+        if (operator && previousInput) {
+          let result;
+          const prev = parseFloat(previousInput);
+          const curr = parseFloat(currentInput);
+
+          switch(operator) {
+            case '+': result = prev + curr; break;
+            case '-': result = prev - curr; break;
+            case '×': result = prev * curr; break;
+            case '÷': result = prev / curr; break;
+          }
+
+          resultEl.textContent = result;
+          addToHistory(`${previousInput} ${operator} ${currentInput} = ${result}`);
+          currentInput = result.toString();
+          operator = '';
+        }
+      } else if (value === 'AC') {
+        currentInput = '0';
+        previousInput = '';
+        operator = '';
+        expressionEl.textContent = '0';
+        resultEl.textContent = '0';
+      } else if (value === 'C') {
+        currentInput = currentInput.slice(0, -1) || '0';
+      } else if (value === '%') {
+        currentInput = (parseFloat(currentInput) / 100).toString();
+      } else {
+        if (shouldResetScreen) {
+          currentInput = '';
+          shouldResetScreen = false;
+        }
+        currentInput = currentInput === '0' && value !== '.' ? value : currentInput + value;
+      }
+
+      resultEl.textContent = currentInput;
+    }
+
+    function calcFunc(func) {
+      let num = parseFloat(currentInput);
+      let res;
+
+      switch(func) {
+        case 'sin': res = Math.sin(num * Math.PI / 180); break;
+        case 'cos': res = Math.cos(num * Math.PI / 180); break;
+        case 'tan': res = Math.tan(num * Math.PI / 180); break;
+        case 'log': res = Math.log10(num); break;
+        case 'sqrt': res = Math.sqrt(num); break;
+        case 'sq': res = num * num; break;
+        case 'pi': res = Math.PI; break;
+        case 'e': res = Math.E; break;
+      }
+
+      currentInput = res.toFixed(8).replace(/\.?0+$/, '');
+      resultEl.textContent = currentInput;
+      addToHistory(`\( {func}( \){num}) = ${currentInput}`);
+    }
+
+    function addToHistory(entry) {
+      history.unshift(entry);
+      if (history.length > 8) history.pop();
+      historyEl.innerHTML = history.map(h => `<div>${h}</div>`).join('');
+    }
+
+    function clearHistory() {
+      history = [];
+      historyEl.innerHTML = '';
+    }
+
+    function switchMode(mode) {
+      isScientific = mode === 1;
+      document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===mode));
+      createButtons();
+    }
+
+    // Theme toggle
+    themeToggle.addEventListener('click', () => {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      document.documentElement.setAttribute('data-theme', isLight ? 'dark' : 'light');
+      themeToggle.textContent = isLight ? '☀️' : '🌙';
+    });
+
+    // Keyboard support
+    document.addEventListener('keydown', e => {
+      if (e.key >= '0' && e.key <= '9' || e.key === '.') handleInput(e.key);
+      if (e.key === '+') handleInput('+');
+      if (e.key === '-') handleInput('-');
+      if (e.key === '*') handleInput('×');
+      if (e.key === '/') handleInput('÷');
+      if (e.key === 'Enter' || e.key === '=') handleInput('=');
+      if (e.key === 'Backspace') handleInput('C');
+      if (e.key === 'Escape') handleInput('AC');
+    });
+
+    // Initialize
+    createButtons();
+    resultEl.textContent = '0';
+  </script>
+</body>
+</html>
